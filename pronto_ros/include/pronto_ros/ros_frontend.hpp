@@ -162,6 +162,9 @@ private:
     geometry_msgs::msg::TransformStamped transform_msg_;
     bool publish_tf_ = false;
     rclcpp::Duration tf_min_period_{0, 0};
+    rclcpp::Duration pose_min_period_{0, 0};
+    // Stamp of the last published pose / twist (pose_min_period).
+    builtin_interfaces::msg::Time last_pose_stamp_;
 
     geometry_msgs::msg::PoseWithCovarianceStamped pose_msg_;
     geometry_msgs::msg::TwistWithCovarianceStamped twist_msg_;
@@ -377,6 +380,18 @@ void ROSFrontEnd::callback(std::shared_ptr<MsgT> msg, const SensorId& sensor_id)
         if(publish_head_[sensor_id]){
             state_est_->getHeadState(head_state, head_cov);
 
+            // pose_min_period thins the pose and twist topics together (TF has tf_min_period).
+            // A stamp that goes back (a restart) publishes at once.
+            const rclcpp::Time head_stamp(head_state.utime * 1000);
+            const builtin_interfaces::msg::Time head_stamp_msg = head_stamp;
+            const rclcpp::Time this_stamp(head_stamp_msg);
+            const rclcpp::Time last_pose_stamp(last_pose_stamp_);
+            const bool publish_topics = this_stamp < last_pose_stamp
+                                        || this_stamp - last_pose_stamp >= pose_min_period_;
+            if (publish_topics) {
+                last_pose_stamp_ = head_stamp_msg;
+            }
+
             // fill in linear velocity
             BlockToVector3d(head_state.velocity(),  twist_msg_.twist.twist.linear);
             // tf2::convert(head_state.velocity,twist_msg_.twist.twist.linear);
@@ -403,7 +418,9 @@ void ROSFrontEnd::callback(std::shared_ptr<MsgT> msg, const SensorId& sensor_id)
             }
 
             // publish the twist
-            twist_pub_->publish(twist_msg_);
+            if (publish_topics) {
+                twist_pub_->publish(twist_msg_);
+            }
 
             // make sure stuff is non-NAN before publishing
             assert(head_state.position().allFinite());
@@ -439,7 +456,9 @@ void ROSFrontEnd::callback(std::shared_ptr<MsgT> msg, const SensorId& sensor_id)
 
             // TODO insert appropriate covariance into the message
             // publish the pose
-            pose_pub_->publish(pose_msg_);
+            if (publish_topics) {
+                pose_pub_->publish(pose_msg_);
+            }
         }
 #if DEBUG_MODE
         else {
