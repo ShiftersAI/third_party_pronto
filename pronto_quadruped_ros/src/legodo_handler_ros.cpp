@@ -83,6 +83,13 @@ LegodoHandlerBase::LegodoHandlerBase(rclcpp::Node::SharedPtr nh,
     RCLCPP_INFO_STREAM(nh_->get_logger(), "[LegodoHandler] compliance = " << compliance
                        << " m/N, compliance_tau = " << compliance_tau << " s");
 
+    const double foot_radius = nh_->declare_parameter<double>(prefix + "foot_radius", 0.0);
+    if (foot_radius < 0.0) {
+        throw std::invalid_argument("legodo.foot_radius must be >= 0 m");
+    }
+    leg_odometer_->setFootRadius(foot_radius);
+    RCLCPP_INFO_STREAM(nh_->get_logger(), "[LegodoHandler] foot_radius = " << foot_radius << " m");
+
     const std::vector<double> joint_offsets = nh_->declare_parameter<std::vector<double>>(
         prefix + "joint_offsets", std::vector<double>(12, 0.0));
     if (joint_offsets.size() != 12) {
@@ -248,6 +255,7 @@ LegodoHandlerBase::Update *LegodoHandlerBase::computeVelocity()
 
     // and pass them over to the leg odometer
     leg_odometer_->setGrf(grf_);
+    leg_odometer_->setUp(orientation_.inverse() * Eigen::Vector3d::UnitZ());
     // NB: All required variables are updated in their respective processMessage() methods
     if (leg_odometer_->estimateVelocity(utime_,
                                        q_,

@@ -127,6 +127,11 @@ public:
     // compliance * GRF_z, so its rate of change (GRF low-passed with time constant tau, s) is
     // removed from each leg's vertical velocity.
     void setCompliance(double compliance, double tau);
+    // Foot radius (m, 0 = point foot): the foot frame is the centre of a round foot that rolls on the
+    // ground, so during stance it moves by omega_foot x (radius * up) instead of standing still.
+    void setFootRadius(double radius);
+    // Vertical (unit vector, base frame) the foot rolls on.
+    void setUp(const Vector3d& up);
     void setInitPositionCov(const Matrix3d& pos_cov) override;
     void setGrf(const LegVectorMap& grf) override;
 
@@ -177,6 +182,8 @@ protected:
 
     Eigen::Array4d grf_delta_;
     double compliance_ = 0.0;
+    double foot_radius_ = 0.0;
+    Eigen::Vector3d up_ = Eigen::Vector3d::UnitZ();
     double compliance_tau_ = 0.005;
     Eigen::Array4d grf_filt_ = Eigen::Array4d::Zero();
     Eigen::Array4d grf_rate_ = Eigen::Array4d::Zero();
