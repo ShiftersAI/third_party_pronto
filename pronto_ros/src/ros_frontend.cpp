@@ -27,6 +27,9 @@ ROSFrontEnd::ROSFrontEnd(rclcpp::Node::SharedPtr nh, bool verbose) :
     nh_->declare_parameter<std::string>("tf_child_frame_id",tf_child_frame_id);
     // Minimum time between TF messages, s; 0 sends one per filter update (the IMU rate).
     nh_->declare_parameter<double>("tf_min_period",0.0);
+    // Minimum time between pose_topic / twist_topic messages, s; 0 sends one per filter update.
+    // Every subscriber pays per message (a Python one ~0.1 % of a Jetson core per message/s).
+    nh_->declare_parameter<double>("pose_min_period",0.0);
     nh_->declare_parameter<int>("utime_history_span",history_span);
 
     // looking for relative param names, the nodehandle namespace will be added
@@ -40,6 +43,13 @@ ROSFrontEnd::ROSFrontEnd(rclcpp::Node::SharedPtr nh, bool verbose) :
             if(!nh_->get_parameter("pose_frame_id", pose_frame_id)){
                 RCLCPP_WARN_STREAM(nh_->get_logger(), "Couldn't get param \"pose_frame_id\". Setting default to: \"" + pose_frame_id +"\"");
             }
+
+            const double pose_min_period = nh_->get_parameter("pose_min_period").as_double();
+            if (pose_min_period < 0.0) {
+                throw std::invalid_argument("pose_min_period must be >= 0, got " + std::to_string(pose_min_period));
+            }
+            pose_min_period_ = rclcpp::Duration::from_seconds(pose_min_period);
+            RCLCPP_INFO_STREAM(nh_->get_logger(), "Pose and twist minimum period: " << pose_min_period << " s");
 
             if(nh_->get_parameter("pose_topic", pose_topic)){
                 pose_pub_ = nh_->create_publisher<geometry_msgs::msg::PoseWithCovarianceStamped>(pose_topic, 200);
