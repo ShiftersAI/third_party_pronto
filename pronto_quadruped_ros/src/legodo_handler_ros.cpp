@@ -126,7 +126,7 @@ LegodoHandlerBase::LegodoHandlerBase(rclcpp::Node::SharedPtr nh,
     }
 
     // Determine whether to log to file (consumes significant blocking cycles!)
-    nh_->get_parameter_or(prefix + "output_log_to_file", output_log_to_file_, true);
+    output_log_to_file_ = nh_->declare_parameter<bool>(prefix + "output_log_to_file", false);
     if (output_log_to_file_) {
         dl_pose_ = std::make_unique<pronto::DataLogger>("prontopos.txt");
         dl_pose_->setStartFromZero(false);

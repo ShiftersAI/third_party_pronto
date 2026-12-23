@@ -146,8 +146,8 @@ protected:
     rclcpp::Publisher<geometry_msgs::msg::AccelStamped>::SharedPtr prior_accel_debug_;
     rclcpp::Publisher<pronto_msgs::msg::VelocityWithSigmaBounds>::SharedPtr vel_sigma_bounds_pub_;
     std::vector<std::string> jnt_names_;
-    bool debug_ = true;  // Debug output including CSV output
-    bool output_log_to_file_ = true;
+    bool debug_ = true;  // Publish debug topics
+    bool output_log_to_file_;
     geometry_msgs::msg::WrenchStamped wrench_msg_;
     pronto_msgs::msg::QuadrupedStance stance_msg_;
     rclcpp::Publisher<pronto_msgs::msg::QuadrupedStance>::SharedPtr stance_pub_;
