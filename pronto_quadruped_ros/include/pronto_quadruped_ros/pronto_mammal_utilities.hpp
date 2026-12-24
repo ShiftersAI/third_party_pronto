@@ -158,6 +158,9 @@ namespace pronto_pinocchio
                     bool world
                 );
 
+            // angular part of the foot Jacobian (joint rates -> foot link angular velocity, base frame)
+            bool getLegJacobianAngular(const LegID& leg, LinVelJac& Jac);
+
             void get_w2b_R(Eigen::Matrix3d &R)
             {
                 R = R_w2b_;

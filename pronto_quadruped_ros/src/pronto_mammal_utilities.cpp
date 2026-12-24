@@ -46,6 +46,19 @@ namespace pronto_pinocchio
 
 
 
+    bool Pinocchio_Feet_Force::getLegJacobianAngular(const LegID& leg, LinVelJac& Jac)
+    {
+        LinVelJac linear;
+        getLegJacobian(leg, linear, false);  // fills the full 6-row Jac_, angular part in rows 3-5
+        if (DOF_ == 8) {
+            Jac.setZero();
+            Jac.block<3,2>(0,1) = Jac_.block<3,2>(3,6 + conv_leg_pro2pin_[(int)leg]*2);
+        } else {
+            Jac = Jac_.block<3,3>(3,6 + conv_leg_pro2pin_[(int)leg]*3);
+        }
+        return true;
+    }
+
     bool Pinocchio_Feet_Force::getFootGRF(
                 const JointState& q,
                 const JointState& qd,
@@ -268,10 +281,10 @@ namespace pronto_pinocchio
         return J;
     }
 
-    pronto::quadruped::FootJac Pinocchio_Jacobian::getFootJacobianAngular(const pronto::quadruped::JointState&,const pronto::quadruped::LegID&)
+    pronto::quadruped::FootJac Pinocchio_Jacobian::getFootJacobianAngular(const pronto::quadruped::JointState&,const pronto::quadruped::LegID& leg)
     {
         LinVelJac J;
-        J.setZero();
+        pin_ff_->getLegJacobianAngular(leg,J);
         return J;
     }
 

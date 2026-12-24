@@ -147,6 +147,14 @@ void LegOdometer::setCompliance(double compliance, double tau){
     compliance_tau_ = tau;
 }
 
+void LegOdometer::setFootRadius(double radius){
+    foot_radius_ = radius;
+}
+
+void LegOdometer::setUp(const Vector3d& up){
+    up_ = up;
+}
+
 void LegOdometer::setInitPositionCov(const Eigen::Matrix3d& pos_cov){
     pos_cov_ = pos_cov;
 }
@@ -212,6 +220,11 @@ bool LegOdometer::estimateVelocity(const uint64_t utime,
                             * qd.block<3,1>(leg * 3, 0)
                               - omega.cross(foot_pos_[LegID(leg)]);
         base_vel_leg_[LegID(leg)](2) -= compliance_ * grf_rate_(leg);
+        if (foot_radius_ > 0) {
+            const Eigen::Vector3d omega_foot = omega
+                + feet_jacobians_.getFootJacobianAngular(q, LegID(leg)) * qd.block<3,1>(leg * 3, 0);
+            base_vel_leg_[LegID(leg)] += omega_foot.cross(foot_radius_ * up_);
+        }
 
         // base_vel_leg_[LegID(leg)] = -feet_jacobians_.getFootJacobian(q,LegID(leg)).block
         //                       - omega.cross(foot_pos_[LegID(leg)]);
